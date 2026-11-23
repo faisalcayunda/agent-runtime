@@ -1,0 +1,12 @@
+.git
+.github
+node_modules
+test
+docs
+README.md
+CONTRIBUTING.md
+Dockerfile
+.dockerignore
+data
+*.log
+.env

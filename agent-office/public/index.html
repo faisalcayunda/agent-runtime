@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex, nofollow, noarchive" />
+    <title>Agent Office</title>
+    <link rel="icon" href="/brand/logo.svg" />
+    <link rel="stylesheet" href="/styles.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "https://unpkg.com/three@0.170.0/build/three.module.js",
+          "three/addons/": "https://unpkg.com/three@0.170.0/examples/jsm/"
+        }
+      }
+    </script>
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="brand">
+        <img class="logo-img" src="/brand/logo.svg" alt="Agent Office" />
+        <div><b>Agent Office</b><small>Multica</small></div>
+      </div>
+      <div id="stats" class="chips"></div>
+      <div class="spacer"></div>
+      <nav class="segmented" id="views" aria-label="View">
+        <button type="button" data-view="3d" aria-pressed="true">🧊 3D</button>
+        <button type="button" data-view="2d" aria-pressed="false">☰ Lista</button>
+        <button type="button" data-view="agenda" aria-pressed="false">📅 Agenda</button>
+        <button type="button" data-view="history" aria-pressed="false" title="Recent runs, scheduled tasks that ran, and all issues by latest activity">📜 History</button>
+      </nav>
+      <label class="pick" title="Which building to view: headquarters with everyone, one building per machine/runtime, or just one">
+        🏢 <select id="campus" aria-label="Building"><option value="sede">Headquarters · all</option></select>
+      </label>
+      <nav class="segmented" id="scene-mode" aria-label="3D scene">
+        <button type="button" data-mode="facade" aria-pressed="true">🏙️ Waterfront</button>
+        <button type="button" data-mode="interior" aria-pressed="false">🏢 Office</button>
+      </nav>
+      <button id="meet-btn" type="button" title="Agent meetings: bring several agents together on one task">🤝 <span class="lbl">Meeting</span> <span id="meet-count" class="count-badge" hidden></span></button>
+      <button id="palette-btn" type="button" title="Quick search (Ctrl+K)">🔎 <kbd>Ctrl K</kbd></button>
+      <button id="feed-btn" type="button" title="Live feed">📰 <span id="feed-count" class="count-badge" hidden></span></button>
+      <details class="settings">
+        <summary title="Scene settings">⚙️</summary>
+        <div class="settings-pop">
+          <div class="set-row"><span>Scene time</span><label class="clock" title="Rio time that sets the sky, sun and lights of the scene">
+        <span id="clock-icon">☀️</span>
+        <span id="clock-time">--:--</span>
+        <select id="clock-mode" aria-label="Scene time">
+          <option value="live">Live</option>
+          <option value="6.4">Dawn</option>
+          <option value="12">Noon</option>
+          <option value="17.9">Sunset</option>
+          <option value="21">Night</option>
+        </select>
+      </label></div>
+          <div class="set-row"><span>Scenery</span><select id="theme" aria-label="Scenery theme"><option value="premium">🌴 Premium penthouse</option><option value="classico">🏙️ Classic waterfront</option><option value="minimal">⚪ Minimalist (light)</option></select></div>
+          <div class="set-row"><span>Avatars</span><select id="avatar-style" aria-label="Avatar"><option value="pessoa">🧑 People</option><option value="robo">🤖 Robots</option></select></div>
+          <div class="set-row"><span>Quality</span><select id="quality" aria-label="Quality"><option value="alta">✨ High</option><option value="leve">⚡ Light</option></select></div>
+        </div>
+      </details>
+      <button id="auth" type="button" hidden>🔐 Sign in</button>
+    </header>
+    <main>
+      <aside>
+        <div class="side-tabs" role="tablist">
+          <button type="button" role="tab" data-side="agents" aria-selected="true">Agents <span id="count-agents"></span></button>
+          <button type="button" role="tab" data-side="schedules" aria-selected="false">Scheduled <span id="count-schedules"></span></button>
+        </div>
+        <input id="search" type="search" placeholder="Search agent or issue…" />
+        <div id="filters" role="group" aria-label="Filter"></div>
+        <ul id="agent-list"></ul>
+        <ul id="schedule-list" hidden></ul>
+        <footer class="side-foot"><span id="updated">loading…</span></footer>
+      </aside>
+      <section id="stage">
+        <div id="scene"></div>
+        <div id="grid2d" hidden></div>
+        <div id="agenda" hidden></div>
+        <div id="history" hidden></div>
+        <aside id="issue-detail" class="issue-detail" hidden></aside>
+        <div id="detail" class="drawer" hidden></div>
+        <div id="sched-detail" class="drawer" hidden></div>
+        <div id="working-now" class="working-now" hidden></div>
+        <div id="legend" class="legend">
+          <span><i class="dot working"></i>Working · at desk</span>
+          <span><i class="dot idle"></i>Idle · pantry</span>
+          <span><i class="dot blocked"></i>Blocked · pending</span>
+          <span><i class="dot offline"></i>Offline · powered off</span>
+        </div>
+        <div id="feed" class="feed" hidden></div>
+        <div id="error" hidden></div>
+      </section>
+    </main>
+    <footer class="credits">3D models: Kenney (CC0) · RobotExpressive by Quaternius (CC0)</footer>
+    <script type="module" src="/app.js"></script>
+  </body>
+</html>
