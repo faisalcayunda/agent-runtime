@@ -5,6 +5,7 @@ RUN node --version && npm --version
 ARG CLAUDE_CODE_VERSION=latest
 ARG CODEX_VERSION=latest
 ARG OPENCLAW_VERSION=latest
+ARG GEMINI_VERSION=latest
 # pi: paket lama @mariozechner/pi-coding-agent deprecated (berhenti di 0.73.1); penggantinya @earendil-works, dikunci ke versi pasti
 ARG PI_VERSION=1.5.1
 # dsh dikunci ke rentang yang didukung bridge Multica (>=0.2.1-rc.2 <0.3.0)
@@ -81,6 +82,7 @@ RUN npm install -g \
       @anthropic-ai/claude-code@${CLAUDE_CODE_VERSION} \
       @openai/codex@${CODEX_VERSION} \
       openclaw@${OPENCLAW_VERSION} \
+      @google/gemini-cli@${GEMINI_VERSION} \
       @earendil-works/pi-coding-agent@${PI_VERSION} \
       @deepseek-ai/dsh@${DSH_VERSION} \
       pnpm \
@@ -119,7 +121,7 @@ RUN mkdir -p /opt/agent-assets \
 
 # --- Build gagal jika ada CLI yang tidak terpasang atau rusak ---
 SHELL ["/bin/bash", "-o", "pipefail", "-c"]
-RUN for c in multica opencode claude codex openclaw hermes hermes-acp pi dsh rtk uv gh shellcheck; do \
+RUN for c in multica opencode claude codex openclaw gemini hermes hermes-acp pi dsh rtk uv gh shellcheck; do \
       command -v "$c" >/dev/null || { echo "CLI hilang: $c"; exit 1; }; \
       v="$("$c" --version 2>&1)" || { echo "CLI rusak: $c: $v"; exit 1; }; \
       printf '%s: %s\n' "$c" "${v%%$'\n'*}"; \
