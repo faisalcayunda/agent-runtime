@@ -203,6 +203,7 @@ RUN { cat /opt/agent-assets/AGENTS.md; printf '\n'; cat /opt/wa-agent/config/cla
 
 RUN useradd -m -u 1001 -s /bin/bash agent
 COPY --chmod=0755 entrypoint.sh /usr/local/bin/entrypoint.sh
+COPY --chmod=0755 scripts/ /opt/agent-assets/scripts/
 RUN bash -n /usr/local/bin/entrypoint.sh
 
 USER agent

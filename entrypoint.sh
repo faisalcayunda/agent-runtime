@@ -58,9 +58,20 @@ jq -n \
   }' > "$HOME/.config/opencode/opencode.json"
 
 # --- Codex ---
+# key top-level dulu; tabel [model_providers.*] ditulis belakangan supaya model_catalog_json tetap di root
 cat > "$HOME/.codex/config.toml" <<TOML
 model = "$DEFAULT_MODEL"
 model_provider = "ninerouter"
+TOML
+
+# Katalog model Codex (/model picker): dibuat dari ROUTER_MODELS, dirujuk lewat model_catalog_json.
+# Gagal -> log lalu lanjut; tanpa key ini Codex tetap pakai daftar bawaan.
+{ bash "$ASSETS/scripts/codex-model-catalog.sh" "$ROUTER_MODELS" "$HOME/.codex/model_catalog.json" \
+  && printf 'model_catalog_json = "%s"\n' "$HOME/.codex/model_catalog.json" >> "$HOME/.codex/config.toml" \
+  && echo "[agent-runtime] codex model catalog: ok"; } \
+  || echo "[agent-runtime] codex model catalog: GAGAL (diabaikan)"
+
+cat >> "$HOME/.codex/config.toml" <<TOML
 
 [model_providers.ninerouter]
 name = "9router"
