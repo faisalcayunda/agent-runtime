@@ -9,9 +9,10 @@ out="${2:-}"
 [ -n "$models" ] || { echo "usage: $0 '<model ids>' <out.json>" >&2; exit 1; }
 [ -n "$out" ] || { echo "usage: $0 '<model ids>' <out.json>" >&2; exit 1; }
 
+# Codex mem-parse file ini sebagai objek { "models": [...] }, bukan array telanjang.
 jq -n --arg models "$models" '
   ($models | split(" ") | map(select(length > 0))) as $ids
-  | [ $ids | to_entries[] | .value as $id | .key as $i
+  | { models: [ $ids | to_entries[] | .value as $id | .key as $i
       | {
           slug: $id,
           display_name: $id,
@@ -36,7 +37,7 @@ jq -n --arg models "$models" '
           experimental_supported_tools: [],
           input_modalities: ["text"],
           supports_search_tool: false
-        } ]' > "$out"
+        } ] }' > "$out"
 
 # harus ada minimal satu model, kalau tidak Codex menolak katalognya
-jq -e 'length > 0' "$out" >/dev/null
+jq -e '.models | length > 0' "$out" >/dev/null
