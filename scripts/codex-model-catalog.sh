@@ -24,7 +24,8 @@ jq -n --arg models "$models" '
           priority: ($i + 1),
           availability_nux: null,
           upgrade: null,
-          model_messages: null,
+          # Codex menolak model tanpa instruksi: minimal instructions_template non-kosong.
+          model_messages: { instructions_template: "You are a coding agent running in the Codex CLI." },
           default_reasoning_summary: "auto",
           support_verbosity: false,
           default_verbosity: null,
