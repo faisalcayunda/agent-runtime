@@ -1,0 +1,142 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: gp-vpn
+  labels:
+    app: gp-vpn
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: gp-vpn
+  template:
+    metadata:
+      labels:
+        app: gp-vpn
+    spec:
+      automountServiceAccountToken: false
+      terminationGracePeriodSeconds: 45
+      initContainers:
+        # Kill-switch first, then forwarding: before the controller starts, ROUTES traffic must fail
+        # fast instead of leaving through eth0 while tailscaled still holds routes saved on the PVC.
+        # net.ipv4.ip_forward is an unsafe sysctl in Kubernetes, so a pod-level sysctl is rejected;
+        # a privileged init container writes it in the pod's own network namespace instead.
+        # Same metric as killSwitchMetric in controller.go.
+        - name: ip-forward
+          image: ghcr.io/faisalcayunda/gp-vpn
+          command:
+            - sh
+            - -c
+            - |
+              set -e
+              for r in $(echo "$ROUTES" | tr ',' ' '); do ip route replace unreachable "$r" metric 4000; done
+              echo 1 > /proc/sys/net/ipv4/ip_forward
+          envFrom:
+            - configMapRef:
+                name: gp-vpn-config
+          securityContext:
+            privileged: true
+      containers:
+        # Controller, panel (:8080), SOCKS5 (:1080), openconnect, vpn-slice.
+        # Runs as root and privileged because openconnect creates tun0 (/dev/net/tun) and vpn-slice
+        # edits routes and iptables. A non-root user with NET_ADMIN would also need file capabilities
+        # on every binary, and /dev/net/tun is not in a default container's device allow-list.
+        # The blast radius is the pod network namespace: no hostNetwork, no service account token.
+        - name: gp-vpn
+          image: ghcr.io/faisalcayunda/gp-vpn
+          securityContext:
+            privileged: true
+            runAsUser: 0
+          envFrom:
+            - configMapRef:
+                name: gp-vpn-config
+          env:
+            - name: PANEL_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: gp-vpn-secrets
+                  key: PANEL_TOKEN
+            - name: TS_SOCKET
+              value: /var/run/tailscale/tailscaled.sock
+          ports:
+            - name: panel
+              containerPort: 8080
+            - name: socks
+              containerPort: 1080
+          readinessProbe:
+            tcpSocket:
+              port: 1080
+            periodSeconds: 10
+          livenessProbe:
+            tcpSocket:
+              port: 8080
+            periodSeconds: 20
+            failureThreshold: 3
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              memory: 256Mi
+          volumeMounts:
+            - name: state
+              mountPath: /var/lib/gp-vpn
+              subPath: gp-vpn
+            - name: tailscale-sock
+              mountPath: /var/run/tailscale
+        # Kernel-mode Tailscale subnet router. Privileged for /dev/net/tun and NET_ADMIN (tailscale0,
+        # routing, iptables). It starts with no routes; the controller adds and removes them through
+        # the shared socket via `tailscale set --advertise-routes`.
+        - name: tailscale
+          image: tailscale/tailscale:v1.106.6
+          securityContext:
+            privileged: true
+          env:
+            - name: TS_AUTHKEY
+              valueFrom:
+                secretKeyRef:
+                  name: gp-vpn-secrets
+                  key: TS_AUTHKEY
+            - name: TS_HOSTNAME
+              value: gp-vpn
+            - name: TS_USERSPACE
+              value: "false"
+            - name: TS_STATE_DIR
+              value: /var/lib/tailscale
+            # Log in with the key only on first start; the key is single use.
+            - name: TS_AUTH_ONCE
+              value: "true"
+            # Empty disables the Kubernetes Secret state store (the default inside a cluster).
+            - name: TS_KUBE_SECRET
+              value: ""
+            - name: TS_SOCKET
+              value: /var/run/tailscale/tailscaled.sock
+            - name: TS_ACCEPT_DNS
+              value: "false"
+            - name: TS_EXTRA_ARGS
+              value: "--advertise-tags=tag:gp-vpn --accept-routes=false"
+            # Set but empty (not unset): containerboot passes a non-nil TS_ROUTES to `tailscale set
+            # --advertise-routes=`, so it clears routes persisted on the PVC at every start (it runs with
+            # TS_AUTH_ONCE). Unset would leave the stored prefs alone. Only the controller advertises.
+            - name: TS_ROUTES
+              value: ""
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              memory: 256Mi
+          volumeMounts:
+            - name: state
+              mountPath: /var/lib/tailscale
+              subPath: tailscale
+            - name: tailscale-sock
+              mountPath: /var/run/tailscale
+      volumes:
+        - name: state
+          persistentVolumeClaim:
+            claimName: gp-vpn-state
+        - name: tailscale-sock
+          emptyDir: {}

@@ -1,0 +1,24 @@
+# SOCKS5 has no authentication, so this policy is its access control. Selecting the pod for
+# Ingress makes everything not listed here (including 8080 from the cluster) denied.
+# Tailnet traffic arrives on tailscale0 inside the pod and is governed by the tailnet ACL instead.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: gp-vpn
+  labels:
+    app: gp-vpn
+spec:
+  podSelector:
+    matchLabels:
+      app: gp-vpn
+  policyTypes: ["Ingress"]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchExpressions:
+              - key: kubernetes.io/metadata.name
+                operator: In
+                values: ["openbot", "ai"]
+      ports:
+        - protocol: TCP
+          port: 1080

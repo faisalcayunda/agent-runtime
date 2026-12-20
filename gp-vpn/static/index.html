@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>gp-vpn</title>
+<style>
+  body { font: 16px/1.5 system-ui, sans-serif; max-width: 34rem; margin: 2rem auto; padding: 0 1rem; }
+  h1 { font-size: 1.3rem; }
+  dl { display: grid; grid-template-columns: 11rem 1fr; gap: .3rem 1rem; }
+  dt { color: #555; }
+  dd { margin: 0; word-break: break-word; }
+  button { font: inherit; padding: .5rem 1.2rem; margin-right: .5rem; }
+  textarea { width: 100%; height: 6rem; font: 13px monospace; box-sizing: border-box; }
+  #state { font-weight: 600; }
+  .error { color: #b00020; }
+  #login { border: 1px solid #ccc; padding: .8rem 1rem; margin: 1rem 0; }
+</style>
+</head>
+<body>
+<h1>gp-vpn</h1>
+<dl>
+  <dt>State</dt><dd id="state">...</dd>
+  <dt>Routes advertised</dt><dd id="adv">...</dd>
+  <dt>Routes</dt><dd id="routes">...</dd>
+  <dt>Uptime</dt><dd id="uptime">-</dd>
+  <dt>Idle disconnect in</dt><dd id="idle">-</dd>
+  <dt>Saved login</dt><dd id="cookie">-</dd>
+</dl>
+<p id="err" class="error"></p>
+
+<div id="login" hidden>
+  <p>1. <a id="loginlink" href="/saml" target="_blank" rel="noopener">Open the login page</a> and sign in.</p>
+  <p>2. The browser ends on a <code>globalprotectcallback:...</code> address. Copy that whole address and paste it here.</p>
+  <textarea id="cb" spellcheck="false" autocomplete="off"></textarea>
+  <p><button id="send">Submit</button></p>
+</div>
+
+<p>
+  <button id="connect">Connect</button>
+  <button id="disconnect">Disconnect</button>
+</p>
+
+<script>
+const $ = id => document.getElementById(id);
+const hdr = { 'X-Requested-With': 'gp-vpn' };
+
+function fmt(sec) {
+  const m = Math.floor(sec / 60), s = sec % 60;
+  return m + 'm ' + s + 's';
+}
+
+async function call(path, body) {
+  const r = await fetch(path, { method: 'POST', headers: hdr, body });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) $('err').textContent = j.error || ('HTTP ' + r.status);
+  refresh();
+}
+
+async function refresh() {
+  try {
+    const r = await fetch('/api/status');
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    const s = await r.json();
+    $('state').textContent = s.state;
+    $('adv').textContent = s.routes_advertised ? 'yes' : 'no';
+    $('routes').textContent = (s.routes || []).join(', ');
+    $('uptime').textContent = s.state === 'up' ? fmt(s.uptime_seconds) : '-';
+    $('idle').textContent = s.state === 'up' ? fmt(s.idle_remaining_seconds) : '-';
+    $('cookie').textContent = s.cookie_saved ? 'yes (one-click connect)' : 'no (browser login needed)';
+    $('err').textContent = s.error || '';
+    $('login').hidden = s.state !== 'auth_pending';
+    $('loginlink').hidden = !s.login_path;
+    $('connect').disabled = s.state !== 'idle' && s.state !== 'error';
+  } catch (e) {
+    $('err').textContent = 'status unavailable: ' + e.message;
+  }
+}
+
+$('connect').onclick = () => call('/api/connect');
+$('disconnect').onclick = () => call('/api/disconnect');
+$('send').onclick = () => { call('/api/callback', $('cb').value); $('cb').value = ''; };
+
+refresh();
+setInterval(refresh, 3000);
+</script>
+</body>
+</html>

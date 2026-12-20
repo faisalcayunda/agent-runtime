@@ -1,0 +1,21 @@
+# Per-environment values. The controller refuses to start while a required one
+# is still GANTI_DI_OVERLAY. PANEL_TOKEN and TS_AUTHKEY live in Secret gp-vpn-secrets (see README).
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: gp-vpn-config
+  labels:
+    app: gp-vpn
+data:
+  # GlobalProtect portal host (host or host:port, no path).
+  PORTAL: GANTI_DI_OVERLAY
+  # Comma separated IPv4 CIDRs reachable through the VPN. Never 10.0.0.0/8, 192.168.0.0/16,
+  # or anything overlapping 10.42.0.0/16, 10.43.0.0/16, 100.64.0.0/10 (rejected at startup).
+  ROUTES: GANTI_DI_OVERLAY
+  # DNS server inside the VPN; it must also be in ROUTES as a /32.
+  VPN_DNS: GANTI_DI_OVERLAY
+  # Comma separated suffixes resolved through VPN_DNS for socks5h clients.
+  DNS_DOMAINS: GANTI_DI_OVERLAY
+  # Optional: left as the placeholder these fall back to 12h and 30.
+  COOKIE_MAX_AGE: GANTI_DI_OVERLAY
+  IDLE_MINUTES: GANTI_DI_OVERLAY

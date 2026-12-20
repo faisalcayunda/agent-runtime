@@ -1,0 +1,14 @@
+# Tailscale node identity and the saved VPN session cookie. Losing it means a new tailnet
+# node (the auth key is single use) and a browser login.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: gp-vpn-state
+  labels:
+    app: gp-vpn
+spec:
+  accessModes: ["ReadWriteOnce"]
+  storageClassName: local-path
+  resources:
+    requests:
+      storage: 1Gi

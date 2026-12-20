@@ -1,0 +1,16 @@
+# SOCKS5 only. The panel (8080) is deliberately not exposed here: reach it over the tailnet.
+apiVersion: v1
+kind: Service
+metadata:
+  name: gp-vpn
+  labels:
+    app: gp-vpn
+spec:
+  type: ClusterIP
+  selector:
+    app: gp-vpn
+  ports:
+    - name: socks
+      port: 1080
+      targetPort: 1080
+      protocol: TCP
